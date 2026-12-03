@@ -57,12 +57,18 @@ export const routes: Routes = [
       import('@myrmidon/cadmus-item-search').then((module) => module.ItemSearchComponent),
     canActivate: [jwtGuard],
   },
+  {
+    path: 'items/:id/history',
+    loadComponent: () =>
+      import('@myrmidon/cadmus-ui-history').then((module) => module.ItemHistoryPageComponent),
+    canActivate: [jwtGuard],
+  },
   // cadmus - thesauri
   {
     path: 'thesauri/:id',
     loadComponent: () =>
       import('@myrmidon/cadmus-thesaurus-editor').then(
-        (module) => module.ThesaurusEditorFeatureComponent
+        (module) => module.ThesaurusEditorFeatureComponent,
       ),
     canActivate: [editorGuard],
   },
@@ -76,16 +82,22 @@ export const routes: Routes = [
   {
     path: 'items/:iid/general',
     loadChildren: () =>
-      import('@myrmidon/cadmus-part-general-pg').then(
-        (module) => module.CADMUS_PART_GENERAL_PG_ROUTES
+      Promise.all([
+        import('@myrmidon/cadmus-part-general-pg'),
+        import('@myrmidon/cadmus-ui-history'),
+      ]).then(([module, history]) =>
+        history.withHistoryRoutes(module.CADMUS_PART_GENERAL_PG_ROUTES),
       ),
     canActivate: [jwtGuard],
   },
   {
     path: 'items/:iid/lexicography',
     loadChildren: () =>
-      import('@myrmidon/cadmus-part-lexicography-pg').then(
-        (module) => module.CADMUS_PART_LEXICOGRAPHY_PG_ROUTES
+      Promise.all([
+        import('@myrmidon/cadmus-part-lexicography-pg'),
+        import('@myrmidon/cadmus-ui-history'),
+      ]).then(([module, history]) =>
+        history.withHistoryRoutes(module.CADMUS_PART_LEXICOGRAPHY_PG_ROUTES),
       ),
     canActivate: [jwtGuard],
   },
@@ -109,6 +121,22 @@ export const routes: Routes = [
     loadComponent: () =>
       import('@myrmidon/cadmus-flags-pg').then((module) => module.FlagsEditorFeatureComponent),
     canActivate: [jwtGuard],
+  },
+  // cadmus - profile editor
+  {
+    path: 'profile',
+    loadChildren: () =>
+      import('@myrmidon/cadmus-profile-editor').then((module) => module.CADMUS_PROFILE_EDIT_ROUTES),
+    canActivate: [jwtAdminGuard],
+  },
+  // cadmus - profile import
+  {
+    path: 'profile/import',
+    loadChildren: () =>
+      import('@myrmidon/cadmus-profile-import').then(
+        (module) => module.CADMUS_PROFILE_IMPORT_ROUTES,
+      ),
+    canActivate: [jwtAdminGuard],
   },
   // home
   { path: '', redirectTo: 'home', pathMatch: 'full' },

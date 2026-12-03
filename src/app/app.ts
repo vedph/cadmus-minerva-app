@@ -1,4 +1,4 @@
-import { Component, OnInit, Inject, OnDestroy } from '@angular/core';
+import { Component, OnInit, Inject, OnDestroy, signal, computed } from '@angular/core';
 import { Thesaurus, ThesaurusEntry } from '@myrmidon/cadmus-core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { take } from 'rxjs/operators';
@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 
 // material
 import { MatButtonModule } from '@angular/material/button';
+import { MatDivider } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -14,6 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 // myrmidon
 import { EnvService, RamStorageService } from '@myrmidon/ngx-tools';
 import { AuthJwtService, GravatarPipe, User } from '@myrmidon/auth-jwt-login';
+import { ThemeToggleComponent } from '@myrmidon/ngx-mat-tools';
 
 // cadmus
 import { AppRepository } from '@myrmidon/cadmus-state';
@@ -24,11 +26,13 @@ import { AppRepository } from '@myrmidon/cadmus-state';
     RouterOutlet,
     RouterLink,
     MatButtonModule,
+    MatDivider,
     MatIconModule,
     MatMenuModule,
     MatToolbarModule,
     MatTooltipModule,
     GravatarPipe,
+    ThemeToggleComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -36,10 +40,30 @@ import { AppRepository } from '@myrmidon/cadmus-state';
 export class App implements OnInit, OnDestroy {
   private readonly _subs: Subscription[] = [];
 
-  public user?: User;
-  public logged?: boolean;
-  public itemBrowsers?: ThesaurusEntry[];
-  public version: string;
+  public readonly user = signal<User | undefined>(undefined);
+  public readonly logged = signal<boolean>(false);
+  public readonly itemBrowsers = signal<ThesaurusEntry[] | undefined>(undefined);
+  public readonly version = signal<string>('');
+
+  readonly branding = computed(() => {
+    switch (this._env.get('branding')) {
+      case 'staging':
+        return {
+          bg: 'var(--mat-sys-tertiary)',
+          text: 'var(--mat-sys-on-tertiary)',
+        };
+      case 'dev':
+        return {
+          bg: 'var(--mat-sys-error)',
+          text: 'var(--mat-sys-on-error)',
+        };
+      default: // Production
+        return {
+          bg: 'var(--mat-sys-primary)',
+          text: 'var(--mat-sys-on-primary)',
+        };
+    }
+  });
 
   constructor(
     @Inject('itemBrowserKeys')
@@ -47,35 +71,35 @@ export class App implements OnInit, OnDestroy {
     private _authService: AuthJwtService,
     private _appRepository: AppRepository,
     private _router: Router,
-    env: EnvService,
-    storage: RamStorageService
+    private _env: EnvService,
+    storage: RamStorageService,
   ) {
-    this.version = env.get('version') || '';
+    this.version.set(this._env.get('version') || '');
   }
 
   public ngOnInit(): void {
-    this.user = this._authService.currentUserValue || undefined;
-    this.logged = this.user !== null;
+    this.user.set(this._authService.currentUserValue || undefined);
+    this.logged.set(this.user() !== null);
 
     // when the user logs in or out, reload the app data
     this._subs.push(
       this._authService.currentUser$.subscribe((user: User | null) => {
-        this.logged = this._authService.isAuthenticated(true);
-        this.user = user || undefined;
+        this.logged.set(this._authService.isAuthenticated(true));
+        this.user.set(user || undefined);
         if (user) {
           console.log('User logged in: ', user);
           this._appRepository.load();
         } else {
           console.log('User logged out');
         }
-      })
+      }),
     );
 
     // when the thesaurus is loaded, get the item browsers
     this._subs.push(
       this._appRepository.itemBrowserThesaurus$.subscribe((thesaurus: Thesaurus | undefined) => {
-        this.itemBrowsers = thesaurus ? thesaurus.entries : undefined;
-      })
+        this.itemBrowsers.set(thesaurus ? thesaurus.entries : undefined);
+      }),
     );
   }
 
@@ -88,7 +112,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   public logout(): void {
-    if (!this.logged) {
+    if (!this.logged()) {
       return;
     }
     this._authService

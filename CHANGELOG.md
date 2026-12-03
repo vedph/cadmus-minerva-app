@@ -1,5 +1,10 @@
 # History
 
+- 2026-12-03:
+  - updated Angular and packages.
+  - 🆕 added profile editor.
+  - 🆕 added items history.
+  - 🆕 updated styles and added light/dark theme toggler.
 - 2026-10-24:
   - updated Angular and packages.
   - migrated Monaco.

@@ -7,4 +7,6 @@
   window.__env.version = '0.0.1';
   // enable thesaurus import in thesaurus list for admins
   window.__env.thesImportEnabled = true;
+  // enable history UI
+  window.__env.historyEnabled = true;
 })(this);
